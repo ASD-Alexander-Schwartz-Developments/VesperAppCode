@@ -20,15 +20,16 @@ AWS console and in the release repos' Actions configuration (`CDN_BASE_URL` secr
 | Origin bucket | `<release-bucket>` — now **private** (Block Public Access all-on; public-read policy removed) |
 | Origin Access Control | `<oac-id>` (SigV4, always sign) |
 | WAF Web ACL | `VesperReleaseCDN` |
-| WAF rules | `RateLimitPerIP` (Block, 1000 req / 5 min / IP); `AWSManagedRulesAmazonIpReputationList` + `AWSManagedRulesCommonRuleSet` (**Count** mode) |
+| WAF rules | `RateLimitPerIP` only (Block, 500 req / 5 min / IP), since 2026-12-08 |
 
 Verified after cutover: CloudFront serves `plugins/gnss/*`, `releases.*` (HTTP 200); direct S3
 (`<release-bucket>.s3.<region>.amazonaws.com/...`) now returns **403**.
 
 **Follow-ups:**
-- Promote the two managed rule groups from **Count → Block** after a few days of clean sampled
-  traffic (WAF console → VesperReleaseCDN → Rules; watch `AWSManagedIpReputation` /
-  `AWSCommonRuleSet` CloudWatch metrics first — CommonRuleSet can false-positive on binary uploads).
+- The two managed rule groups (`AWSManagedRulesAmazonIpReputationList`, `AWSManagedRulesCommonRuleSet`)
+  ran in **Count** mode from 2026-07-02 and were never promoted. They were removed on 2026-12-08, and
+  the rate limit was lowered from 1000 to 500 req / 5 min / IP. In those 160 days they counted about
+  6 % of the requests; the rate limit never triggered. Part 2b below is the original plan.
 - `firmware/index.json` is live (2026-07-08): the historical VesperU5 releases v1.9–v1.20 were
   backfilled from the GitHub releases (assets at `firmware/<ver>/firmware-<ver>-vesper.hex`,
   SHA-256-pinned, release notes as descriptions). VesperU5 firmware serves Vesper AND Pipistrelle,
