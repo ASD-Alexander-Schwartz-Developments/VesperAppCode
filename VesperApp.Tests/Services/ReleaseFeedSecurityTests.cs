@@ -187,6 +187,18 @@ namespace VesperApp.Tests.Services
         }
 
         [Fact]
+        public void A_feed_signed_by_the_release_script_with_the_ASD_key_is_accepted_by_the_key_in_the_app()
+        {
+            // Fixtures/feed/firmware-index.signed.json was written by docs/ci-templates/sign-feed.sh
+            // (openssl) with the ASD feed key. This ties together: the script's format, the private
+            // key that the release workflows hold, and the public key built into the app.
+            byte[] file = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "feed", "firmware-index.signed.json"));
+            byte[] payload = FeedSignature.Open(file, FeedId, FeedSignature.TrustedKeys);
+            Assert.Contains("\"version\":\"1.2.3\"", Encoding.UTF8.GetString(payload));
+            Assert.Throws<FeedSecurityException>(() => FeedSignature.Open(file, "plugins/gnss/index.json", FeedSignature.TrustedKeys));
+        }
+
+        [Fact]
         public void The_app_carries_at_least_one_feed_key_and_each_one_loads()
         {
             Assert.NotEmpty(FeedSignature.TrustedKeys);
