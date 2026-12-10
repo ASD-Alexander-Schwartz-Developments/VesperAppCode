@@ -161,6 +161,7 @@
 		     folder as-is). Component list in THIRD-PARTY-NOTICES.md, texts in licenses/. -->
 		<None Include="..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="..\COPYING" Link="licenses\GPL-3.0.txt" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="..\licenses\*.txt" Link="licenses\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="..\libusb-LICENSE.txt;..\LibUsbDotNet-LICENSE.txt" Link="licenses\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="plugins\**" Condition="Exists('plugins')">

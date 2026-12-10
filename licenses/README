@@ -10,4 +10,5 @@ Files:
 - MS-PL.txt                      Microsoft Public License (Svg.Custom)
 - Fizzler-LGPL-3.0.txt           Fizzler (via Markdown.Avalonia.Html)
 - FTD2XX.Net-LICENSE.txt         FTDI FTD2XX_NET.dll licence
-Also at the repository root: libusb-LICENSE.txt (LGPL-2.1), LibUsbDotNet-LICENSE.txt (LGPL-3.0), LICENSE (VesperApp, LGPL-3.0).
+Also at the repository root: libusb-LICENSE.txt (LGPL-2.1), LibUsbDotNet-LICENSE.txt (LGPL-3.0), LICENSE (VesperApp, LGPL-3.0)
+and COPYING (GPL-3.0, the licence that the LGPL-3.0 adds its permissions to; shipped as licenses/GPL-3.0.txt).

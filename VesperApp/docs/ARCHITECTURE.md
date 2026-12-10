@@ -106,7 +106,8 @@ only; every secret ships as a binary plugin from a private repo.**
 - A clean checkout of open VesperApp builds a working **local** device tool — serial
   console, mic health check, recording parse, config edit — with **no cloud and no
   GNSS plugin**.
-- Dropping in the signed proprietary plugins lights up backend sync and GNSS, and the
+- Dropping in the proprietary plugins (closed binaries; checked against the SHA-256 of the
+  plugin feed, not signed) lights up backend sync and GNSS, and the
   module menu reflects the org's entitlements.
 - `ASD.DeviceCore` (device protocols + the BLE-over-UART modem download client) is
   **safe to open-source** — it is yours and the deployer's, not a secret. Publishing
