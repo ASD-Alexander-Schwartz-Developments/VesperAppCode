@@ -89,6 +89,12 @@ jobs:
                            target:$target,asset:$asset,size:$size,sha256:$sha}] + .releases)
                         | unique_by(.version + "|" + .target)}' \
             index.json > index.new.json
+          # Sign the feed (docs/UPDATE-CHAIN.md): copy sign-feed.sh to .github/scripts/ and set
+          # the secret FEED_SIGNING_KEY (env of this step: FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}).
+          # VesperApp 1.4 and later read only index.signed.json. The signed file goes first.
+          bash .github/scripts/sign-feed.sh "${S3_PREFIX}/index.json" index.new.json index.signed.json
+          aws s3 cp index.signed.json "s3://${S3_BUCKET}/${S3_PREFIX}/index.signed.json" \
+            --content-type application/json --no-progress
           aws s3 cp index.new.json "s3://${S3_BUCKET}/${S3_PREFIX}/index.json" \
             --content-type application/json --no-progress
 
@@ -96,4 +102,4 @@ jobs:
         run: |
           aws cloudfront create-invalidation \
             --distribution-id "${CF_DISTRIBUTION_ID}" \
-            --paths "/${S3_PREFIX}/index.json"
+            --paths "/${S3_PREFIX}/index.json" "/${S3_PREFIX}/index.signed.json"

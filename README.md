@@ -5,7 +5,7 @@ This repository targets .NET 8 and uses Avalonia UI, Velopack for updates, and s
 
 ## Features
 - Device discovery and in-app firmware flashing: STM32 USB DFU (LibUsbDfu, `0483:DF11`) for Vesper / Pipistrelle through the dock and for KOL dockless (console command 64); Nanotag through its HID bootloader (`04D8:003C`)
-- Firmware Upgrades page: reads the firmware release feed (`index.json`) from the CDN that the firmware repos' release CI publishes to, filtered by device target; downloads are SHA-256 verified. No GitHub API or token in the client (see `VesperApp/Services/ReleaseFeedService.cs`, `CdnConfig.cs`)
+- Firmware Upgrades page: reads the firmware release feed (`index.json`) from the CDN that the firmware repos' release CI publishes to, filtered by device target; the feed must carry a valid ASD signature and every download is SHA-256 verified (see `VesperApp/docs/UPDATE-CHAIN.md`). No GitHub API or token in the client (see `VesperApp/Services/ReleaseFeedService.cs`, `CdnConfig.cs`)
 - Recordings: import, parse and decode device recordings into WAV / CSV / images
 - Configuration editor and schedule management
 - Live View: oscilloscope, spectrum and spectrogram of a unit streaming its microphones over USB (KOL; Vesper / Pipistrelle firmware 1.22+) or of a computer microphone

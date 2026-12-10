@@ -1,0 +1,60 @@
+# Sign the release feeds that are on the CDN now.
+#
+# VesperApp 1.4 and later read only <feed>/index.signed.json and refuse a feed without a valid
+# ASD signature (VesperApp/Services/FeedSignature.cs, docs/UPDATE-CHAIN.md). Each release
+# workflow signs its feed when it publishes. This workflow signs the feeds as they are, without
+# a release:
+#   - once, before the first app version that checks the signature is released;
+#   - after the signing key was changed;
+#   - to repair a signed file.
+# It changes no index.json and no asset.
+#
+# Run: Actions -> "Sign release feeds" -> Run workflow.
+# Repo config: secrets AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / FEED_SIGNING_KEY;
+#              vars RELEASE_S3_BUCKET, AWS_REGION, RELEASE_CF_DISTRIBUTION_ID.
+name: Sign release feeds
+
+on:
+  workflow_dispatch:
+    inputs:
+      feeds:
+        description: Feed folders to sign (space separated)
+        required: true
+        default: firmware plugins/gnss plugins/pluto-gnss
+
+permissions:
+  contents: read
+
+jobs:
+  sign:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id:     ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region:            ${{ vars.AWS_REGION }}
+
+      - name: Sign and publish
+        env:
+          S3_BUCKET:        ${{ vars.RELEASE_S3_BUCKET }}
+          CF_DIST_ID:       ${{ vars.RELEASE_CF_DISTRIBUTION_ID }}
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+          FEEDS:            ${{ inputs.feeds }}
+        run: |
+          set -euo pipefail
+          PATHS=()
+          for F in $FEEDS; do
+            case "$F" in firmware|plugins/gnss|plugins/pluto-gnss) ;; *) echo "::error::unknown feed '$F'"; exit 1 ;; esac
+            D="work/$F"; mkdir -p "$D"
+            aws s3 cp "s3://$S3_BUCKET/$F/index.json" "$D/index.json" --no-progress
+            bash .github/scripts/sign-feed.sh "$F/index.json" "$D/index.json" "$D/index.signed.json"
+            aws s3 cp "$D/index.signed.json" "s3://$S3_BUCKET/$F/index.signed.json" \
+              --content-type application/json --no-progress
+            PATHS+=("/$F/index.signed.json")
+          done
+          aws cloudfront create-invalidation --distribution-id "$CF_DIST_ID" --paths "${PATHS[@]}"

@@ -162,6 +162,8 @@ jobs:
           jq --argjson new "$NEW" --arg updated "$NOW" \
              '{schema:1, updated:$updated, releases: ($new + .releases) | unique_by(.version + "|" + .target)}' \
              index.json > index.new.json
+          # Sign the feed first (docs/UPDATE-CHAIN.md, sign-feed.sh, secret FEED_SIGNING_KEY): see
+          # firmware-release.yml in this folder for the lines; the cg-gnss workflow has them.
           aws s3 cp index.new.json "s3://${S3_BUCKET}/${S3_PREFIX}/index.json" \
             --content-type application/json --no-progress
           aws cloudfront create-invalidation --distribution-id "${CF_DISTRIBUTION_ID}" \
