@@ -27,14 +27,35 @@ namespace VesperApp.Tests.Services
         {
             public readonly Dictionary<string, byte[]> Files = new();
             public readonly List<string> Requests = new();
+            /// <summary>URLs whose body breaks off with an IOException after the first bytes.</summary>
+            public readonly HashSet<string> Broken = new();
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
             {
                 string url = request.RequestUri!.ToString();
                 Requests.Add(url);
+                if (Broken.Contains(url))
+                    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new BreakingStream()) });
                 return Task.FromResult(Files.TryGetValue(url, out byte[]? body)
                     ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(body) }
                     : new HttpResponseMessage(HttpStatusCode.NotFound));
             }
+        }
+
+        private sealed class BreakingStream : Stream
+        {
+            private bool _sent;
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                if (_sent) throw new IOException("connection reset");
+                _sent = true; buffer[offset] = (byte)'X'; buffer[offset + 1] = (byte)'Y'; return 2;
+            }
+            public override bool CanRead => true; public override bool CanSeek => false; public override bool CanWrite => false;
+            public override long Length => throw new NotSupportedException();
+            public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+            public override void Flush() { }
+            public override long Seek(long o, SeekOrigin so) => throw new NotSupportedException();
+            public override void SetLength(long v) => throw new NotSupportedException();
+            public override void Write(byte[] b, int o, int c) => throw new NotSupportedException();
         }
 
         private static (ECDsa key, string publicPem) NewKey()
@@ -169,7 +190,7 @@ namespace VesperApp.Tests.Services
         }
 
         [Fact]
-        public async Task A_download_with_the_right_hash_is_kept_and_with_a_wrong_hash_deleted()
+        public async Task A_download_with_the_right_hash_is_kept_and_a_wrong_hash_leaves_the_earlier_file()
         {
             var (_, pem) = NewKey();
             var (svc, _) = Service(null, pem);
@@ -181,7 +202,28 @@ namespace VesperApp.Tests.Services
                 Assert.Equal("abcd", File.ReadAllText(dest));
                 await Assert.ThrowsAsync<InvalidDataException>(() =>
                     svc.DownloadAssetAsync(new ReleaseEntry { Asset = "1.2.3/fw.hex", Sha256 = new string('0', 64) }, dest));
+                Assert.Equal("abcd", File.ReadAllText(dest));          // the checked file from before is untouched
+                Assert.False(File.Exists(dest + ".part"));
+            }
+            finally { try { File.Delete(dest); } catch { } }
+        }
+
+        [Fact]
+        public async Task A_download_that_breaks_off_leaves_no_unchecked_file_and_keeps_the_earlier_one()
+        {
+            var (_, pem) = NewKey();
+            var (svc, http) = Service(null, pem);
+            http.Broken.Add("https://cdn.example/firmware/1.2.3/fw.hex");
+            string dest = Path.Combine(Path.GetTempPath(), "vesper-feedtest-" + Guid.NewGuid().ToString("N") + ".hex");
+            var entry = new ReleaseEntry { Asset = "1.2.3/fw.hex", Sha256 = "88D4266FD4E6338D13B845FCF289579D209C897823B9217DA3E161936F031589" };
+            try
+            {
+                await Assert.ThrowsAsync<IOException>(() => svc.DownloadAssetAsync(entry, dest));
                 Assert.False(File.Exists(dest));
+                File.WriteAllText(dest, "earlier good file");
+                await Assert.ThrowsAsync<IOException>(() => svc.DownloadAssetAsync(entry, dest));
+                Assert.Equal("earlier good file", File.ReadAllText(dest));
+                Assert.False(File.Exists(dest + ".part"));
             }
             finally { try { File.Delete(dest); } catch { } }
         }

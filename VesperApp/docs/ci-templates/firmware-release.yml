@@ -71,8 +71,11 @@ jobs:
       #    asset is RELATIVE to the feed URL (.../firmware/), so "<ver>/<name>".
       - name: Update index.json
         run: |
-          aws s3 cp "s3://${S3_BUCKET}/${S3_PREFIX}/index.json" index.json \
-            || echo '{"schema":1,"releases":[]}' > index.json
+          # Base = the signed feed, signature checked (docs/UPDATE-CHAIN.md). Copy sign-feed.sh to
+          # .github/scripts/ and give this step (under env:) S3_BUCKET, CF_DIST_ID and
+          # FEED_SIGNING_KEY from the repository secret of that name.
+          bash .github/scripts/sign-feed.sh fetch "${S3_PREFIX}/index.json" .feed
+          cp .feed/index.json index.json
           DESC="$(git tag -l --format='%(contents)' "${GITHUB_REF_NAME}")"
           NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           jq \
@@ -89,17 +92,5 @@ jobs:
                            target:$target,asset:$asset,size:$size,sha256:$sha}] + .releases)
                         | unique_by(.version + "|" + .target)}' \
             index.json > index.new.json
-          # Sign the feed (docs/UPDATE-CHAIN.md): copy sign-feed.sh to .github/scripts/ and set
-          # the secret FEED_SIGNING_KEY (env of this step: FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}).
-          # VesperApp 1.4 and later read only index.signed.json. The signed file goes first.
-          bash .github/scripts/sign-feed.sh "${S3_PREFIX}/index.json" index.new.json index.signed.json
-          aws s3 cp index.signed.json "s3://${S3_BUCKET}/${S3_PREFIX}/index.signed.json" \
-            --content-type application/json --no-progress
-          aws s3 cp index.new.json "s3://${S3_BUCKET}/${S3_PREFIX}/index.json" \
-            --content-type application/json --no-progress
-
-      - name: Invalidate CDN
-        run: |
-          aws cloudfront create-invalidation \
-            --distribution-id "${CF_DISTRIBUTION_ID}" \
-            --paths "/${S3_PREFIX}/index.json" "/${S3_PREFIX}/index.signed.json"
+          # Signs, uploads index.signed.json and index.json, invalidates the CDN copies.
+          bash .github/scripts/sign-feed.sh publish "${S3_PREFIX}/index.json" .feed index.new.json

@@ -146,9 +146,13 @@ namespace VesperApp.ViewModels
             catch (Exception ex)
             {
                 Debug.WriteLine("Failed to load firmware feed: " + ex);
-                // A refused feed (signature, HTTPS) is told to the user; a network error stays quiet
-                // here, as before (the page shows an empty list and Refresh).
-                if (ex is FeedSecurityException) FlashStatus = ex.Message;
+                // The list on the page is what the last good read gave. After a failed read it is
+                // emptied, so the page and the message agree.
+                allReleases.Clear();
+                ApplyDeviceFilter();
+                FlashStatus = ex is FeedSecurityException
+                    ? ex.Message
+                    : "The firmware list could not be read: " + ex.Message;
                 return false;
             }
             finally
@@ -216,7 +220,7 @@ namespace VesperApp.ViewModels
             catch (Exception ex)
             {
                 Debug.WriteLine("Firmware download failed: " + ex);
-                if (ex is FeedSecurityException or InvalidDataException) FlashStatus = "Download refused: " + ex.Message;
+                FlashStatus = (ex is FeedSecurityException or InvalidDataException ? "Download refused: " : "Download failed: ") + ex.Message;
                 return false;
             }
         }

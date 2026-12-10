@@ -107,7 +107,7 @@ namespace VesperApp.Services
         }
 
         /// <summary>Stream an asset to <paramref name="destinationPath"/>, reporting 0..1 progress;
-        /// verifies its SHA-256 (and deletes a mismatched file). An entry without a SHA-256 is
+        /// verifies its SHA-256 before the file gets that name (a wrong or broken download leaves nothing). An entry without a SHA-256 is
         /// refused before anything is fetched.</summary>
         public async Task DownloadAssetAsync(
             ReleaseEntry entry,
@@ -126,22 +126,34 @@ namespace VesperApp.Services
             long? total = resp.Content.Headers.ContentLength ?? (entry.Size > 0 ? entry.Size : null);
             Directory.CreateDirectory(Path.GetDirectoryName(destinationPath) ?? ".");
 
-            await using (Stream src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
-            await using (var dst = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            // The bytes go to a ".part" file and get the caller's name only after the hash check:
+            // a download that breaks off, or a wrong file, never stands under that name, and a
+            // checked file that was there before stays.
+            string partPath = destinationPath + ".part";
+            try
             {
-                var buffer = new byte[81920];
-                long readTotal = 0;
-                int n;
-                while ((n = await src.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+                await using (Stream src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
+                await using (var dst = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
-                    await dst.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
-                    readTotal += n;
-                    if (total is > 0)
-                        progress?.Report((double)readTotal / total.Value);
+                    var buffer = new byte[81920];
+                    long readTotal = 0;
+                    int n;
+                    while ((n = await src.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+                    {
+                        await dst.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false);
+                        readTotal += n;
+                        if (total is > 0)
+                            progress?.Report((double)readTotal / total.Value);
+                    }
                 }
-            }
 
-            await VerifySha256Async(destinationPath, entry.Sha256!, ct).ConfigureAwait(false);
+                await VerifySha256Async(partPath, entry.Sha256!, ct).ConfigureAwait(false);
+                File.Move(partPath, destinationPath, overwrite: true);
+            }
+            finally
+            {
+                try { File.Delete(partPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
         }
 
         private static async Task VerifySha256Async(string path, string expectedHex, CancellationToken ct)

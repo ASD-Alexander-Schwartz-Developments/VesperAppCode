@@ -1,15 +1,21 @@
-# Sign the release feeds that are on the CDN now.
+# Sign a release feed as it is on the CDN now, without a release.
 #
 # VesperApp 1.4 and later read only <feed>/index.signed.json and refuse a feed without a valid
-# ASD signature (VesperApp/Services/FeedSignature.cs, docs/UPDATE-CHAIN.md). Each release
-# workflow signs its feed when it publishes. This workflow signs the feeds as they are, without
-# a release:
-#   - once, before the first app version that checks the signature is released;
+# ASD signature (VesperApp/docs/UPDATE-CHAIN.md). Each release workflow reads the signed feed,
+# adds its entry and signs again; it never reads index.json. This workflow is the only place
+# where an index.json from the bucket gets a signature. Use it:
+#   - once per feed, before the first app version that checks the signature is released;
 #   - after the signing key was changed;
 #   - to repair a signed file.
+#
+# Because it signs what is in the bucket, it signs only a file that a person has read:
+#   1. Download https://<cdn>/<feed>/index.json and read every entry (version, target, asset,
+#      sha256). Compare with the releases you know.
+#   2. Take the SHA-256 of that file (sha256sum index.json / Get-FileHash index.json).
+#   3. Run this workflow with the feed and that SHA-256. It stops if the file in the bucket is
+#      not the one you read.
 # It changes no index.json and no asset.
 #
-# Run: Actions -> "Sign release feeds" -> Run workflow.
 # Repo config: secrets AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / FEED_SIGNING_KEY;
 #              vars RELEASE_S3_BUCKET, AWS_REGION, RELEASE_CF_DISTRIBUTION_ID.
 name: Sign release feeds
@@ -17,13 +23,21 @@ name: Sign release feeds
 on:
   workflow_dispatch:
     inputs:
-      feeds:
-        description: Feed folders to sign (space separated)
+      feed:
+        description: Feed to sign
+        type: choice
+        options: [ firmware, plugins/gnss, plugins/pluto-gnss ]
         required: true
-        default: firmware plugins/gnss plugins/pluto-gnss
+      index_sha256:
+        description: SHA-256 of the index.json that you read (64 hex characters)
+        required: true
 
 permissions:
   contents: read
+
+concurrency:
+  group: sign-feeds
+  cancel-in-progress: false
 
 jobs:
   sign:
@@ -44,17 +58,21 @@ jobs:
           S3_BUCKET:        ${{ vars.RELEASE_S3_BUCKET }}
           CF_DIST_ID:       ${{ vars.RELEASE_CF_DISTRIBUTION_ID }}
           FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
-          FEEDS:            ${{ inputs.feeds }}
+          FEED:             ${{ inputs.feed }}
+          WANT:             ${{ inputs.index_sha256 }}
         run: |
           set -euo pipefail
-          PATHS=()
-          for F in $FEEDS; do
-            case "$F" in firmware|plugins/gnss|plugins/pluto-gnss) ;; *) echo "::error::unknown feed '$F'"; exit 1 ;; esac
-            D="work/$F"; mkdir -p "$D"
-            aws s3 cp "s3://$S3_BUCKET/$F/index.json" "$D/index.json" --no-progress
-            bash .github/scripts/sign-feed.sh "$F/index.json" "$D/index.json" "$D/index.signed.json"
-            aws s3 cp "$D/index.signed.json" "s3://$S3_BUCKET/$F/index.signed.json" \
-              --content-type application/json --no-progress
-            PATHS+=("/$F/index.signed.json")
-          done
-          aws cloudfront create-invalidation --distribution-id "$CF_DIST_ID" --paths "${PATHS[@]}"
+          case "$FEED" in firmware|plugins/gnss|plugins/pluto-gnss) ;; *) echo "::error::unknown feed"; exit 1 ;; esac
+          aws s3api get-object --bucket "$S3_BUCKET" --key "$FEED/index.json" index.json >/dev/null
+          GOT="$(sha256sum index.json | cut -d' ' -f1)"
+          echo "Entries of $FEED/index.json in the bucket (SHA-256 of the file: $GOT):"
+          jq -r '.releases[] | "  \(.version)  \(.target)  \(.asset)  \(.sha256)"' index.json
+          if [ "${GOT,,}" != "$(printf '%s' "$WANT" | tr -d '[:space:]' | tr 'A-F' 'a-f')" ]; then
+            echo "::error::index.json in the bucket is not the file you read. Nothing was signed."
+            exit 1
+          fi
+          bash .github/scripts/sign-feed.sh sign "$FEED/index.json" index.json index.signed.json
+          aws s3api put-object --bucket "$S3_BUCKET" --key "$FEED/index.signed.json" --body index.signed.json \
+            --content-type application/json >/dev/null
+          aws cloudfront create-invalidation --distribution-id "$CF_DIST_ID" --paths "/$FEED/index.signed.json" >/dev/null
+          echo "Signed: $FEED/index.signed.json"
