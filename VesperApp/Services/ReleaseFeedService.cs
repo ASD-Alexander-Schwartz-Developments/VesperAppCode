@@ -33,27 +33,56 @@ namespace VesperApp.Services
 
         private readonly HttpClient _http;
         private readonly Uri _indexUrl;
+        private readonly string _feedId;
+        private readonly IReadOnlyList<string> _trustedKeys;
         private readonly Func<Uri, Uri> _resolveDownloadUrl;
 
         /// <param name="indexUrl">Absolute URL of the channel's <c>index.json</c> on the CDN.</param>
+        /// <param name="feedId">The feed's path on the CDN (e.g. "firmware/index.json"). It is part
+        /// of the signed bytes: a signed feed is accepted only for the channel it was signed for,
+        /// also when <paramref name="indexUrl"/> comes from an environment override.</param>
         /// <param name="http">Optional shared <see cref="HttpClient"/>.</param>
+        /// <param name="trustedKeys">Public keys for the feed signature; default
+        /// <see cref="FeedSignature.TrustedKeys"/>.</param>
         /// <param name="downloadUrlResolver">
         /// Optional hook to transform a public asset URL before download (e.g. into a signed URL).
         /// Defaults to identity — the public CDN URL is used as-is.
         /// </param>
-        public ReleaseFeedService(Uri indexUrl, HttpClient? http = null, Func<Uri, Uri>? downloadUrlResolver = null)
+        public ReleaseFeedService(Uri indexUrl, string feedId, HttpClient? http = null,
+            Func<Uri, Uri>? downloadUrlResolver = null, IReadOnlyList<string>? trustedKeys = null)
         {
             _indexUrl = indexUrl ?? throw new ArgumentNullException(nameof(indexUrl));
+            if (string.IsNullOrWhiteSpace(feedId)) throw new ArgumentException("Feed id is required.", nameof(feedId));
+            _feedId = feedId;
+            _trustedKeys = trustedKeys ?? FeedSignature.TrustedKeys;
             _http = http ?? SharedHttp;
             _resolveDownloadUrl = downloadUrlResolver ?? (u => u);
         }
 
-        /// <summary>Fetch and parse the feed; returns its releases (empty on an empty/invalid feed).</summary>
+        /// <summary>
+        /// Fetch the signed feed, check its signature and parse it; returns its releases (empty on
+        /// an empty feed). Only <see cref="FeedSignature.SignedFileName"/> is read: the unsigned
+        /// <c>index.json</c> next to it (for app versions before 1.4) is never used.
+        /// </summary>
+        /// <exception cref="FeedSecurityException">The address is not HTTPS, or the signature is not valid.</exception>
         public async Task<IReadOnlyList<ReleaseEntry>> GetReleasesAsync(CancellationToken ct = default)
         {
-            await using Stream s = await _http.GetStreamAsync(_indexUrl, ct).ConfigureAwait(false);
-            ReleaseFeed? feed = await JsonSerializer.DeserializeAsync<ReleaseFeed>(s, JsonOpts, ct).ConfigureAwait(false);
-            return feed?.Releases ?? new List<ReleaseEntry>();
+            RequireHttps(_indexUrl);
+            var signedUrl = new Uri(_indexUrl, FeedSignature.SignedFileName);
+            byte[] signedFile = await _http.GetByteArrayAsync(signedUrl, ct).ConfigureAwait(false);
+            byte[] payload = FeedSignature.Open(signedFile, _feedId, _trustedKeys);
+            try
+            {
+                ReleaseFeed? feed = JsonSerializer.Deserialize<ReleaseFeed>(payload, JsonOpts);
+                return feed?.Releases ?? new List<ReleaseEntry>();
+            }
+            catch (JsonException) { return new List<ReleaseEntry>(); }
+        }
+
+        private static void RequireHttps(Uri url)
+        {
+            if (url.Scheme != Uri.UriSchemeHttps)
+                throw new FeedSecurityException($"The address {url.GetLeftPart(UriPartial.Authority)} was refused: updates are read over HTTPS only.");
         }
 
         /// <summary>Resolve an entry's download URL: absolute as-is, relative against the feed URL,
@@ -65,16 +94,21 @@ namespace VesperApp.Services
                 throw new InvalidOperationException("Release entry has no asset path.");
 
             // Only http(s) counts as absolute: on Linux / macOS "/abs/x.bin" parses as file:///abs/x.bin.
-            Uri assetUri = Uri.TryCreate(entry.Asset, UriKind.Absolute, out Uri? abs)
-                           && (abs.Scheme == Uri.UriSchemeHttps || abs.Scheme == Uri.UriSchemeHttp)
+            // An absolute address is one with a network scheme: on Linux / macOS "/abs/x.bin" parses as
+            // file:///abs/x.bin and is relative to the feed.
+            Uri assetUri = Uri.TryCreate(entry.Asset, UriKind.Absolute, out Uri? abs) && abs.Scheme != Uri.UriSchemeFile
                 ? abs
                 : new Uri(_indexUrl, entry.Asset);
+            RequireHttps(assetUri);
 
-            return _resolveDownloadUrl(assetUri);
+            Uri resolved = _resolveDownloadUrl(assetUri);
+            RequireHttps(resolved);
+            return resolved;
         }
 
         /// <summary>Stream an asset to <paramref name="destinationPath"/>, reporting 0..1 progress;
-        /// verifies SHA-256 when the entry provides one (and deletes a mismatched file).</summary>
+        /// verifies its SHA-256 (and deletes a mismatched file). An entry without a SHA-256 is
+        /// refused before anything is fetched.</summary>
         public async Task DownloadAssetAsync(
             ReleaseEntry entry,
             string destinationPath,
@@ -82,6 +116,8 @@ namespace VesperApp.Services
             CancellationToken ct = default)
         {
             Uri url = ResolveAssetUri(entry);
+            if (string.IsNullOrWhiteSpace(entry.Sha256))
+                throw new FeedSecurityException("This release has no checksum in the update list, so it was not downloaded.");
 
             using HttpResponseMessage resp =
                 await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
@@ -105,8 +141,7 @@ namespace VesperApp.Services
                 }
             }
 
-            if (!string.IsNullOrWhiteSpace(entry.Sha256))
-                await VerifySha256Async(destinationPath, entry.Sha256!, ct).ConfigureAwait(false);
+            await VerifySha256Async(destinationPath, entry.Sha256!, ct).ConfigureAwait(false);
         }
 
         private static async Task VerifySha256Async(string path, string expectedHex, CancellationToken ct)

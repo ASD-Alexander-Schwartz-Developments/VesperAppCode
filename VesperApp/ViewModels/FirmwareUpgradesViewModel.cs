@@ -112,7 +112,7 @@ namespace VesperApp.ViewModels
             FlashFromFileCommand = ReactiveCommand.CreateFromTask(RunFlashFromFile);
 
             Uri? feedUrl = FirmwareFeedUrl();
-            feedService = feedUrl is null ? null : new ReleaseFeedService(feedUrl);
+            feedService = feedUrl is null ? null : new ReleaseFeedService(feedUrl, FirmwareFeedPath);
 
             // Surface the missing-feed condition on the page instead of a silent empty
             // list (typical for local dev builds, where CI hasn't baked the CDN origin).
@@ -146,6 +146,9 @@ namespace VesperApp.ViewModels
             catch (Exception ex)
             {
                 Debug.WriteLine("Failed to load firmware feed: " + ex);
+                // A refused feed (signature, HTTPS) is told to the user; a network error stays quiet
+                // here, as before (the page shows an empty list and Refresh).
+                if (ex is FeedSecurityException) FlashStatus = ex.Message;
                 return false;
             }
             finally
@@ -213,6 +216,7 @@ namespace VesperApp.ViewModels
             catch (Exception ex)
             {
                 Debug.WriteLine("Firmware download failed: " + ex);
+                if (ex is FeedSecurityException or InvalidDataException) FlashStatus = "Download refused: " + ex.Message;
                 return false;
             }
         }

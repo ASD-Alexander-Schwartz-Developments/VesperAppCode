@@ -32,11 +32,23 @@ public class FirmwareFeedTests
 
     private const string Index = "https://cdn.test/firmware/index.json";
 
+    private const string FeedId = "firmware/index.json";
+    private static readonly ECDsa TestKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+    /// <summary>The feed as CI publishes it for the app: index.signed.json, signed here with a test key
+    /// (the signature rules themselves are in ReleaseFeedSecurityTests).</summary>
     private static (ReleaseFeedService Svc, FakeHttp Http) Feed(string? json = null, Func<Uri, Uri>? signer = null)
     {
         var http = new FakeHttp();
-        if (json != null) http.Routes[Index] = (HttpStatusCode.OK, Encoding.UTF8.GetBytes(json));
-        return (new ReleaseFeedService(new Uri(Index), new HttpClient(http), signer), http);
+        if (json != null)
+        {
+            byte[] payload = Encoding.UTF8.GetBytes(json);
+            byte[] sig = TestKey.SignData(FeedSignature.SignedBytes(FeedId, payload), HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
+            string file = $"{{\"feed\":\"{FeedId}\",\"payload\":\"{Convert.ToBase64String(payload)}\",\"signature\":\"{Convert.ToBase64String(sig)}\"}}";
+            http.Routes["https://cdn.test/firmware/index.signed.json"] = (HttpStatusCode.OK, Encoding.UTF8.GetBytes(file));
+        }
+        return (new ReleaseFeedService(new Uri(Index), FeedId, new HttpClient(http), signer,
+            trustedKeys: new[] { TestKey.ExportSubjectPublicKeyInfoPem() }), http);
     }
 
     // ---- feed ----
@@ -142,15 +154,15 @@ public class FirmwareFeedTests
     }
 
     [Fact]
-    public async Task Download_NoSha_IsWrittenUnverified_MissingAssetThrows()
+    public async Task Download_NoSha_IsRefused_MissingAssetThrows()
     {
         using var dir = new TempDir();
         var (svc, entry) = Asset(null);
-        await svc.DownloadAssetAsync(entry, dir.File("KOL.bin"));
-        Assert.Equal(Image.Length, new FileInfo(dir.File("KOL.bin")).Length);
+        await Assert.ThrowsAsync<FeedSecurityException>(() => svc.DownloadAssetAsync(entry, dir.File("KOL.bin")));
+        Assert.False(File.Exists(dir.File("KOL.bin")));
 
         await Assert.ThrowsAsync<HttpRequestException>(() =>
-            svc.DownloadAssetAsync(new ReleaseEntry { Asset = "kol/KOL_9.9.bin" }, dir.File("x.bin")));
+            svc.DownloadAssetAsync(new ReleaseEntry { Asset = "kol/KOL_9.9.bin", Sha256 = Sha(Image) }, dir.File("x.bin")));
     }
 
     // ---- Firmware page list ----

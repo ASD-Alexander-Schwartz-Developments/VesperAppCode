@@ -67,7 +67,7 @@ namespace VesperApp.ViewModels
             // which activates with sign-in; the feed is public-read until then. See docs/ci-templates/README.md.
             _service = feed is null
                 ? null
-                : new PluginUpdateService(feed, packName: pack.PackName, requiredEntitlement: null);
+                : new PluginUpdateService(feed, feedId: pack.FeedPath, packName: pack.PackName, requiredEntitlement: null);
 
             // TODO(login): RE-ENABLE the registered-account gate once login/session functionality
             // is implemented. Temporarily bypassed so plugin downloads can be tested without a

@@ -33,11 +33,12 @@ namespace VesperApp.Services
 
         public PluginUpdateService(
             Uri feedUrl,
+            string feedId,
             string packName,
             string? requiredEntitlement = null,
             Func<Uri, Uri>? downloadUrlResolver = null)
         {
-            _feed = new ReleaseFeedService(feedUrl, downloadUrlResolver: downloadUrlResolver);
+            _feed = new ReleaseFeedService(feedUrl, feedId, downloadUrlResolver: downloadUrlResolver);
             _packName = packName;
             _requiredEntitlement = requiredEntitlement;
         }
