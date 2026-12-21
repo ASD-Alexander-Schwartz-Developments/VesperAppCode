@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<!-- Windows (and default dev builds) use the GUI subsystem so no console window
 		     appears. Linux/macOS publishes (-r linux-* / osx-*) produce a normal console
@@ -100,6 +100,8 @@
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="Avalonia" Version="11.3.2" />
+		<!-- Pinned above the version Avalonia 11.3.2 brings in (0.21.2): GHSA-xrw6-gwf8-vvr9 (high, Linux D-Bus), fixed in 0.21.3 -->
+		<PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
 		<PackageReference Include="Avalonia.Controls.DataGrid" Version="11.3.2" />
 		<PackageReference Include="Avalonia.Desktop" Version="11.3.2" />
 		<!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
