@@ -10,10 +10,30 @@ namespace ASDLibUSBWrapper
     {
         private string creationStackTrace;
 
+        /// <summary>The context the device came from, kept open (reference count) until this device is released.</summary>
+        private LibUsbContext? owner;
+
+        /// <summary>
+        /// Keeps <paramref name="context"/> from being exited before this device is unreferenced. Without it a finalizer
+        /// could unreference the device after the context's finalizer had freed it (libusb_exit): an access violation
+        /// in <c>libusb_unref_device</c> that ended the process (VesperApp tests, 2026-12-21).
+        /// </summary>
+        internal void KeepContextAlive(LibUsbContext? context)
+        {
+            if (context is null || this.owner is not null || this.IsInvalid) return;
+            bool added = false;
+            context.DangerousAddRef(ref added);
+            if (added) this.owner = context;
+        }
+
+        internal LibUsbContext? Owner => this.owner;
+
         /// <inheritdoc/>
         protected override bool ReleaseHandle()
         {
             NativeImport.UnrefDevice(this.handle);
+            this.owner?.DangerousRelease();
+            this.owner = null;
             return true;
         }
         /// <summary>

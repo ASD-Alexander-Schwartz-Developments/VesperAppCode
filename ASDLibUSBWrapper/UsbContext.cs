@@ -73,6 +73,7 @@
             for (int i = 0; i < deviceCount.ToInt32(); i++)
             {
                 LibUsbDevice device = LibUsbDevice.DangerousCreate(list[i]);
+                device.KeepContextAlive(this.context);
                 devices.Add(new UsbDevice(device));
             }
 

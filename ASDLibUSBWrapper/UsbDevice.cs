@@ -203,7 +203,9 @@
 
         public IUsbDevice Clone()
         {
-            return new UsbDevice(NativeImport.RefDevice(this.device));
+            LibUsbDevice copy = NativeImport.RefDevice(this.device);
+            copy.KeepContextAlive(this.device.Owner);
+            return new UsbDevice(copy);
         }
 
         /// <inheritdoc/>
@@ -361,7 +363,12 @@
             }
             else
             {
-                return new UsbDevice(parent);
+                // libusb_get_parent does not add a reference, but the handle unreferences on release: add one.
+                IntPtr raw = parent.DangerousGetHandle();
+                parent.SetHandleAsInvalid();                                   // not ours: never unreferenced
+                LibUsbDevice owned = NativeImport.RefDevice(LibUsbDevice.DangerousCreate(raw, false));
+                owned.KeepContextAlive(this.device.Owner);
+                return new UsbDevice(owned);
             }
         }
 
