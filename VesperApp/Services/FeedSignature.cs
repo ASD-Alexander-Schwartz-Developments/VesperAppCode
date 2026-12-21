@@ -36,11 +36,11 @@ namespace VesperApp.Services
         /// </summary>
         public static readonly IReadOnlyList<string> TrustedKeys = new[]
         {
-            // feed-key-2026-12
+            // feed-key-2026-12b
             """
             -----BEGIN PUBLIC KEY-----
-            MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEjuicekcsusrl5oCK46U1Ec+6oO5i
-            6GYqpqnM59rd5Uvf8dq/LI1hcgtoOphCILsX5EQ1PQIovPrUeWpLypQYpQ==
+            MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEUkQgesor+g3+S9L2EbhRGVKTjHw9
+            UZctKITsXG5gjQeVNjReRSXw3ARX/sVjFv3NUIYr5Au280Wmt1k8DbZELw==
             -----END PUBLIC KEY-----
             """,
         };
