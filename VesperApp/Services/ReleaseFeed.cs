@@ -30,6 +30,22 @@ namespace VesperApp.Services
         /// <summary>Release notes / changelog (from the tag annotation or CHANGELOG).</summary>
         public string? Description { get; set; }
 
+        /// <summary>The first non-empty line of <see cref="Description"/> (the title line of the notes): what the
+        /// release lists show in a row. The full notes are shown for the selected release.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public string Summary => FirstLine(Description);
+
+        internal static string FirstLine(string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return "";
+            foreach (string line in text.Split('\n'))
+            {
+                string t = line.Trim();
+                if (t.Length > 0) return t;
+            }
+            return "";
+        }
+
         /// <summary>Publish timestamp (ISO-8601).</summary>
         public string? Published { get; set; }
 

@@ -40,7 +40,7 @@
 				</ui:CommandBar.SecondaryCommands>
 			</ui:CommandBar>
 
-			<Grid Grid.Row="1" RowDefinitions="Auto,*" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+			<Grid Grid.Row="1" RowDefinitions="Auto,*,Auto" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
 				<VirtualizingStackPanel Grid.Row="1">
 					<ui:ProgressRing IsVisible="{Binding IsLoadingReleases}" IsActive="{Binding IsLoadingReleases}" Margin="10,0,0,0" Grid.Row="0"/>
 				</VirtualizingStackPanel>
@@ -74,10 +74,25 @@
 					<dg:DataGrid.Columns>
 						<dg:DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="Auto" MinWidth="70"/>
 						<dg:DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1*" MinWidth="120"/>
-						<dg:DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="2*" MinWidth="200"/>
+						<dg:DataGridTemplateColumn Header="Description" Width="2*" MinWidth="200">
+							<dg:DataGridTemplateColumn.CellTemplate>
+								<DataTemplate>
+									<TextBlock Text="{Binding Summary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+											   Margin="12,0" ToolTip.Tip="{Binding Description}"/>
+								</DataTemplate>
+							</dg:DataGridTemplateColumn.CellTemplate>
+						</dg:DataGridTemplateColumn>
 						<dg:DataGridTextColumn Header="Published" Binding="{Binding PublishedText}" Width="Auto" MinWidth="140"/>
 					</dg:DataGrid.Columns>
 				</dg:DataGrid>
+
+				<!-- Release notes of the selected release: the grid shows only their first line -->
+				<Border Grid.Row="2" Classes="card" Margin="20,0,20,12"
+						IsVisible="{Binding SelectedFirmwareRelease.Description, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
+					<ScrollViewer MaxHeight="160" HorizontalScrollBarVisibility="Disabled">
+						<SelectableTextBlock Text="{Binding SelectedFirmwareRelease.Description}" TextWrapping="Wrap"/>
+					</ScrollViewer>
+				</Border>
 			</Grid>
 
 			<!-- Flash status / progress -->
