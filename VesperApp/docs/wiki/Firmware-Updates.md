@@ -8,8 +8,13 @@ The **Firmware Upgrades** tab downloads released device firmware and flashes it 
 
 ## Getting firmware
 
-1. Open **Firmware Upgrades** and pick your **device type** (VT04-VESPER, VT04-PP, KOL or Nanotag). The release list filters to that product, showing each release's **version**, name, release notes and publish date.
-2. Select a release and press **Download**. Firmware comes from the official release feed over HTTPS and every download is integrity-checked (SHA-256) before it can be flashed.
+1. Open **Firmware Upgrades** and pick your **device type** (VT04-VESPER, VT04-PP, KOL or Nanotag). The release list filters to that product, showing each release's **version**, name, the first line of its release notes and publish date. Select a release to read its full notes below the list (or hover over the line).
+2. Select a release and press **Download**. Firmware comes from the official release feed over HTTPS and every download is integrity-checked (SHA-256) before it can be flashed. The release list itself is signed by ASD (VesperApp 1.4 and later): the app checks the signature before it shows any release.
+
+**Messages you may see:**
+- *The update list was refused: its signature is not valid. Nothing was downloaded.* — the list did not come unchanged from ASD (a proxy or filter that alters downloads, or a tampered copy). Nothing is installed. Try again later or on another network; if it stays, contact ASD.
+- *Download refused: …* — the downloaded file did not match the checksum in the signed list; it was deleted and nothing was flashed. Download again.
+- *The address … was refused: updates are read over HTTPS only.* — a custom feed address (`VESPERAPP_FIRMWARE_FEED`, `VESPERAPP_CDN_BASE`) is not HTTPS.
 
 VT04-VESPER and VT04-PP share the same firmware — the board is auto-detected at runtime — so the same releases appear under both device types.
 

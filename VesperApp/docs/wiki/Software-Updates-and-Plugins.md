@@ -32,7 +32,7 @@ Some functionality ships as optional plugins that install into your per-user plu
 On the **Plugins** tab each plugin has its own card:
 
 1. The card shows the plugin's installed version, or *not installed*.
-2. Press **Check for updates** to poll the plugin feed.
+2. Press **Check for updates** to poll the plugin feed. The plugin list is signed by ASD and every download is checked against its SHA-256 (VesperApp 1.4 and later); a list or file that fails the check is refused and nothing is installed.
 3. If a new version is available, download it. Plugins are applied **on the next launch** — the page will indicate a pending restart.
 
 A version that is published but cannot be loaded by your VesperApp (for example a pack built without a plugin adapter, or for a different compatibility version) is not offered; the card says which version it is and why. If an installed pack cannot be loaded, the card says so and offers the published version as a repair.
