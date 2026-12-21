@@ -57,6 +57,10 @@ key, or for a repair.
 |---|---|
 | Public key | `FeedSignature.TrustedKeys` in the app and `TRUSTED_KEYS` in `sign-feed.sh` (lists, for a change of key) |
 | Private key | Repository secret `FEED_SIGNING_KEY` in each repository that publishes a feed: VesperU5, Kol, Nanotag (firmware), cg-gnss, pluto-gnss (plugins), VesperAppCode (`sign-feeds.yml`). The owner keeps one copy offline. It is never in a repository |
+| Current key | **`feed-key-2026-12b`** (public-key SHA-256 starts `2cc677ce3506cb67`), since 2026-12-21. The first key, `feed-key-2026-12`, was lost before any signed feed or app 1.4 existed, so it was replaced outright and never trusted by a released app |
+
+A GitHub secret cannot be read back: without the offline copy, a lost key means a new key and an app
+release before CI can sign again (see "Change of key"). Keep the offline copy.
 
 Who can publish a signed feed: whoever can run a release workflow in one of these repositories
 (write access on GitHub). Write access to the bucket alone is not enough.
@@ -94,6 +98,12 @@ depend on this key.
    `fetch`.
 4. Only then: release the app version that checks (1.4). Before step 3, that version shows a
    message in place of the firmware and plugin lists.
+
+Done 2026-12-21: steps 1–3 (key `feed-key-2026-12b`); the three `index.signed.json` verified on the CDN against
+the app's key; first signed release KOL 1.9. Step 4 (app 1.4) is next.
+
+**Sign release feeds, one feed at a time:** the workflow's concurrency group keeps one run waiting; a third run
+dispatched while one runs and one waits cancels the waiting one. Dispatch the next feed after the previous run ends.
 
 ## Known limits
 
