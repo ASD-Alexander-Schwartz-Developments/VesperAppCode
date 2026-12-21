@@ -13,10 +13,13 @@ not: the AppImage itself, **USB permissions**, and **serial port group membershi
 
    ```bash
    # Ubuntu 22.04 and newer
-   sudo apt install libfuse2
+   sudo apt install libfuse2 libfontconfig1
    # Fedora
-   sudo dnf install fuse fuse-libs
+   sudo dnf install fuse fuse-libs fontconfig
    ```
+
+   `libfontconfig1` is on every desktop install already; a minimal system (a server image, WSL) may lack it, and
+   then the app closes at start (SkiaSharp cannot load).
 
 3. Put the file in a location **your user can write to** and make it executable:
 
