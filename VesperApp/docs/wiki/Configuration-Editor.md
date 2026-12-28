@@ -6,6 +6,10 @@ The **Configuration** tab edits the JSON configuration that tells a device *what
 
 *The Configuration tab (device console collapsed): New / Open / Save and the device type on top, then the General settings and the schedule editor — here a daily schedule for a Vesper, with the entry count (6 / 150) above the list. The per-sensor driver settings follow below.*
 
+## Example configurations
+
+Ready-made configurations for KOL, Vesper, Pipistrelle and Nanotag are in the [LoggerConfig](https://github.com/ASD-Alexander-Schwartz-Developments/LoggerConfig) repository: bats at night with a sound trigger, birds at dawn and dusk, a soundscape on a duty cycle, GNSS tracking, each with the health logger on. Download a file, open it here with **Open configuration**, change the schedule times and rates for your deployment, and save or upload it. The repository's README says what each file does and what to check before a deployment.
+
 ## General device settings
 
 | Setting | Meaning |

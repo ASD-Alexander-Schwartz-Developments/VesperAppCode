@@ -28,6 +28,7 @@ From one application you can:
 | Get data off a device | [Recordings](Recordings) |
 | Decode GNSS snapshots | [GNSS Decoding](GNSS-Decoding) |
 | Configure a device's schedule | [Configuration Editor](Configuration-Editor) |
+| Start from an example configuration | [LoggerConfig](https://github.com/ASD-Alexander-Schwartz-Developments/LoggerConfig) (examples for KOL, Vesper, Pipistrelle, Nanotag) |
 | Check microphones, add-on sensors, the thermal camera or GNSS | [Device Tests](Device-Tests) |
 | See and hear the microphones live | [Live View](Live-View) |
 | Set a unit's clock and calibrate it | [Clock Calibration](Clock-Calibration) |
