@@ -1,0 +1,79 @@
+name: Bug report
+description: Something in VesperApp does not work as the documentation says
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. One problem per issue, please.
+
+        **Not here:** a security problem goes to the address in the [security policy](https://github.com/ASD-Alexander-Schwartz-Developments/VesperAppCode/security/policy), not to a public issue. A question about a product, an order or a repair goes to [asd-tech.com/contact-us](https://asd-tech.com/contact-us/).
+  - type: input
+    id: app-version
+    attributes:
+      label: VesperApp version
+      description: Shown in the window title and on the Software Upgrades tab.
+      placeholder: "1.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux (name the distribution and version below)
+        - macOS
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and firmware
+      description: Device type and the firmware version the device list shows. Write "none" if no device is involved.
+      placeholder: "Vesper, firmware 1.23, connected through the docking station"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What you did, step by step, so that we can do the same.
+      placeholder: |
+        1. Connect the unit and press Connect Device
+        2. Open the Recordings tab
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened
+      description: Include the exact text of any message. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log files
+      description: |
+        Attach the application log of that session, and the crash report if the app closed. They are in the app data folder:
+        Windows `%LOCALAPPDATA%\VesperApp\logs`, Linux `~/.local/share/VesperApp/logs`, macOS `~/Library/Application Support/VesperApp/logs`.
+        For a decoding problem also attach the job log (`logs/gnss/` for GNSS) and, if you can share it, one raw file that shows the problem.
+        Look through a file before you attach it: logs contain folder names from your computer and device serial numbers.
+    validations:
+      required: false
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Linux distribution and version, how often it happens, whether an older version worked.
+    validations:
+      required: false

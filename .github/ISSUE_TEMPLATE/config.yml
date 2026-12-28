@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/ASD-Alexander-Schwartz-Developments/VesperAppCode/security/policy
+    about: Do not open a public issue. The security policy gives the address to write to.
+  - name: Documentation
+    url: https://github.com/ASD-Alexander-Schwartz-Developments/VesperAppCode/wiki
+    about: The user documentation, also in the app under Help. Troubleshooting and FAQ covers the common problems.
+  - name: Products, orders and repairs
+    url: https://asd-tech.com/contact-us/
+    about: Questions about ASD devices, an order or a repair.

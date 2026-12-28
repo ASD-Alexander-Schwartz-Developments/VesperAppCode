@@ -1,0 +1,37 @@
+name: Feature request
+description: Something VesperApp should do, or do differently
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tell us about the work you are trying to do. That helps more than a description of a screen or a button.
+  - type: textarea
+    id: task
+    attributes:
+      label: What you are trying to do
+      description: The task, and which device and data it is about.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How you do it today
+      description: The steps you take now, or why it cannot be done.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help
+      description: Your idea, if you have one.
+    validations:
+      required: false
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Device type, if the request is about one.
+      placeholder: "KOL"
+    validations:
+      required: false
