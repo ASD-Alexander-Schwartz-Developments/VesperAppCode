@@ -51,7 +51,9 @@ namespace VesperApp.Services
                     ts = ts.Add(TimeSpan.FromMicroseconds(us_sample));
                     line.Header = Header;
                     line.Timestamp = ts;
-                    byte loff1 = (byte)(b & 0x0F);
+                    // STAT bits 3..0 = RLD, IN2N, IN2P, IN1N in the first status byte (IN1P is bit 7 of the second).
+                    // They were taken from b, whose low nibble is masked off above: always False (found 2026-12-28).
+                    byte loff1 = (byte)(data[index - 1] & 0x0F);
                     byte loff2 = (byte)data[index++];
                     index++;
 

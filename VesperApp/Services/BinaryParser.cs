@@ -230,8 +230,12 @@ namespace VesperApp.Services
                         }
                         if (word == BinHeader.PreambleHeader)
                         {
-                            if(isFinished == false && activeTimestamp != null)
+                            // The segment before was never closed (reset or power loss, then the unit went on in
+                            // the same file): its data ends where this HEADER block starts.
+                            if (activeTimestamp != null)
                             {
+                                activeTimestamp.UnclosedEnd = idx - 3;
+                                activeTimestamp.EndsAtNextHeader = true;
                                 binTimestamps.Add(activeTimestamp);
                             }
 
@@ -249,6 +253,7 @@ namespace VesperApp.Services
                                 binHeader = new BinHeader(databuffer, idx - 3, first_letter);
                                 activeTimestamp.EndHeader = binHeader;
                                 binTimestamps.Add(activeTimestamp);
+                                activeTimestamp = null;         // closed: a later HEADER starts a new segment
                                 binHeader = null;
                                 isFinished = false;
                                 isStarted = false;
@@ -264,13 +269,52 @@ namespace VesperApp.Services
                         }
                     }
 
-                    if (binTimestamps.Count > 0)
+                    // A segment still open at the end of the file: its data runs to the end.
+                    if (activeTimestamp != null)
+                    {
+                        activeTimestamp.UnclosedEnd = databuffer.Length;
+                        binTimestamps.Add(activeTimestamp);
+                    }
+
                     {
                         foreach (BinTimestamp timestamp in binTimestamps)
                         {
                             if (timestamp != null)
                             {
-                                if (timestamp.StartHeader != null && timestamp.EndHeader != null)
+                                if (timestamp.StartHeader != null && timestamp.EndHeader == null && timestamp.UnclosedEnd != null)
+                                {
+                                    // No FOOTER: the unit stopped without closing the segment (reset - watchdog, low
+                                    // supply - or power loss). Everything of it is extracted; what was recorded after
+                                    // its last write is not on the card (kol-recording-format.md "Reset while recording").
+                                    // It used to be written only when the file had no closed segment (2026-12-28).
+                                    wn = folder == null ? "" : folder + Path.DirectorySeparatorChar;
+                                    if (channel != null)
+                                    {
+                                        wn += '_';
+                                        wn += first_letter;
+                                        wn += channel;
+                                        wn += '_';
+                                    }
+                                    wn += timestamp.StartHeader.ToString();
+                                    wn += "-0000_00_00_00_00_00.000";
+                                    if (channel != null)
+                                    {
+                                        wn += '_';
+                                        wn += first_letter;
+                                        wn += channel;
+                                        wn += '_';
+                                    }
+                                    wn += "." + first_letter + "BN";
+
+                                    if (File.Exists(wn) == false)
+                                    {
+                                        WriteSegment(databuffer, timestamp, timestamp.UnclosedEnd.Value, wn, wn + ".txt", binaryTypeHeader, first_letter,
+                                                     timestamp.EndsAtNextHeader
+                                                         ? "Unclosed:no FOOTER - recording ended by a reset or power loss; data up to the next HEADER"
+                                                         : "Unclosed:no FOOTER - recording ended by a reset or power loss; data up to the end of the file");
+                                    }
+                                }
+                                else if (timestamp.StartHeader != null && timestamp.EndHeader != null)
                                 {
                                     if (folder == null)
                                         wn = "";
@@ -299,47 +343,6 @@ namespace VesperApp.Services
                                                      binaryTypeHeader, first_letter, null);
                                     }
                                 }
-                            }
-                        }
-                    }
-                    else if(activeTimestamp != null)           /// We don't have full timestamps so let's check if we have partial one
-                    {
-                        if (activeTimestamp.StartHeader != null)
-                        {
-                            if (folder == null)
-                                wn = "";
-                            else
-                                wn = folder + Path.DirectorySeparatorChar;
-
-                            if (channel != null)
-                            {
-                                wn += '_';
-                                wn += first_letter;
-                                wn += channel;
-                                wn += '_';
-                            }
-
-                            wn += activeTimestamp.StartHeader.ToString();
-                            wn += "-0000_00_00_00_00_00.000";
-                            if (channel != null)
-                            {
-                                wn += '_';
-                                wn += first_letter;
-                                wn += channel;
-                                wn += '_';
-                            }
-                            wn += "." + first_letter + "BN";
-                            string metadata_filename = wn + ".txt";
-
-                            string metadata = string.Empty;
-
-                            if (File.Exists(wn) == false)
-                            {
-                                // No FOOTER: the unit stopped without closing the file (reset - watchdog, low
-                                // supply - or power loss). Everything in the file is extracted; what was recorded
-                                // after its last write is not on the card (kol-recording-format.md "Reset while recording").
-                                WriteSegment(databuffer, activeTimestamp, databuffer.Length, wn, metadata_filename, binaryTypeHeader, first_letter,
-                                             "Unclosed:no FOOTER - recording ended by a reset or power loss; data up to the end of the file");
                             }
                         }
                     }

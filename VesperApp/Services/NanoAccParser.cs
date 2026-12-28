@@ -68,13 +68,12 @@ namespace VesperApp.Services
                             case 2:
                                 Slope = 16.0 / 65536.0;
                                 break;
-                            case 3:
-                                Slope = 8.0 / 65536.0;
+                            case 3:                         // MC34X9_RANGE_16G (Nanotag mc3479.c: x 32000 / 65536 mg)
+                                Slope = 32.0 / 65536.0;     // was 8.0: a quarter of the true value (found 2026-12-28)
                                 break;
                             default:    
                                 break;
                         }
-                        Console.WriteLine(Slope.ToString("F2"));
                         line.XL_X = (double)lx * Slope*1000;
                         line.XL_Y = (double)ly * Slope * 1000;
                         line.XL_Z = (double)lz * Slope * 1000;

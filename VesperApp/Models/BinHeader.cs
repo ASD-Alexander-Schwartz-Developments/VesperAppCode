@@ -217,6 +217,13 @@ namespace VesperApp.Models
         /// <summary>Original file name from which the timestamps were extracted.</summary>
         public string OriginalFileName { get; set; }
 
+        /// <summary>For a segment without FOOTER: the position in the buffer where its data ends (the next HEADER
+        /// block, or the end of the file). Null for a closed segment.</summary>
+        public int? UnclosedEnd { get; set; }
+
+        /// <summary>True when the data of an unclosed segment ends at the next HEADER, not at the end of the file.</summary>
+        public bool EndsAtNextHeader { get; set; }
+
         /// <summary>Create a timestamp holder for the specified file.</summary>
         /// <param name="originalFileName">Name of the original file.</param>
         public BinTimestamp(string originalFileName)
