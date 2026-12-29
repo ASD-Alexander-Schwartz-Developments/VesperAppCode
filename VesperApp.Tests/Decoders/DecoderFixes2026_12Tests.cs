@@ -117,4 +117,28 @@ public class DecoderFixes2026_12Tests
         Assert.Equal(2, Directory.GetFiles(dir.Path, "*.LBN").Length);
         Assert.Empty(Directory.GetFiles(dir.Path, "*0000_00_00*"));
     }
+
+    // ───────────────────────── GNSS snapshot with an incomplete last word (2026-12-29) ─────────────────────────
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task ExtractVesperSnap_FileCutInsideAWord_WritesTheWholeWords(int extraBytes)
+    {
+        using var dir = new TempDir();
+        byte[] head = new byte[1024];
+        byte[] start = Raw.Concat(Raw.FileHeader("GNSS", rate: 0, bitmask: 0, 0, 0, 0, 0, uid: 1, fwid: 0x117), H(0));
+        Array.Copy(start, head, start.Length);
+        byte[] words = { 1, 2, 3, 4, 5, 6, 7, 8 };
+        string raw = dir.File("0G.BIN");
+        File.WriteAllBytes(raw, Raw.Concat(head, words, Enumerable.Repeat((byte)0xEE, extraBytes).ToArray()));
+
+        int n = await BinaryParser.ExtractVesperSnap(raw, dir.Path, TimeSpan.Zero);
+
+        Assert.Equal(8, n);
+        // the two 16-bit halves of each word exchanged; the bytes of the incomplete word are not written
+        Assert.Equal(new byte[] { 3, 4, 1, 2, 7, 8, 5, 6 }, File.ReadAllBytes(dir.File("snap.2026_12_28_10_00_00_GC0.dat")));
+    }
 }

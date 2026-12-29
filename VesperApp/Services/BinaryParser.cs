@@ -64,7 +64,10 @@ namespace VesperApp.Services
 
                     if (!File.Exists(wn))
                     {
-                        for (int i = snap_offset; i < databuffer.Length; i += 4)
+                        // whole 32-bit words only: a file cut short by 1 to 3 bytes threw here and no .dat was
+                        // written at all (found 2026-12-29); the bytes of the incomplete word are left out
+                        int snapBytes = (databuffer.Length - snap_offset) / 4 * 4;
+                        for (int i = snap_offset; i < snap_offset + snapBytes; i += 4)
                         {
                             byte l0 = databuffer[i];
                             byte l1 = databuffer[i + 1];
@@ -82,9 +85,9 @@ namespace VesperApp.Services
                         }
 
                         FileStream datsnap = File.Create(wn);
-                        datsnap.Write(databuffer, snap_offset, (int)(databuffer.Length - snap_offset));
+                        datsnap.Write(databuffer, snap_offset, snapBytes);
                         datsnap.Close();
-                        result = (int)(databuffer.Length - snap_offset);
+                        result = snapBytes;
                     }
                     else
                     {
