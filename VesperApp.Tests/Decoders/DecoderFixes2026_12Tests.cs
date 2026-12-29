@@ -169,6 +169,6 @@ public class DecoderFixes2026_12Tests
     public void ThermalImageTime_ComesFromTheFileName()
     {
         Assert.Equal(new DateTime(2026, 3, 4, 5, 6, 7, 250),
-                     RecordingPipeline.ThermalImageTime(@"C:\x\c2026_03_04_05_06_07_250-C2026_03_04_05_06_08_000.cbn"));
+                     RecordingPipeline.ThermalImageTime(Path.Combine("some", "folder", "c2026_03_04_05_06_07_250-C2026_03_04_05_06_08_000.cbn")));
     }
 }
