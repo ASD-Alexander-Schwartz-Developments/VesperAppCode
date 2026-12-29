@@ -959,7 +959,7 @@ namespace VesperApp.ViewModels
 
                                         byte[] databuf = File.ReadAllBytes(lp);
 
-                                        LeptonReading lr = new LeptonReading(lp, databuf, 1024 - 16, DateTime.Now, 0, 0, LeptonFilterType.LEPTON_RAINBOW);
+                                        LeptonReading lr = new LeptonReading(lp, databuf, 1024 - 16, VesperApp.Services.RecordingPipeline.ThermalImageTime(lp), 0, 0, LeptonFilterType.LEPTON_RAINBOW);
                                         lr.SaveAs(OutputFileType.PIC_JPG, lp);
                                     }
                                 }

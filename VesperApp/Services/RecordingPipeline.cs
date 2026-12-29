@@ -321,7 +321,7 @@ namespace VesperApp.Services
 
                     case ".CBN":
 
-                        var lr = new LeptonReading(path, data, 1024 - 16, DateTime.Now, 0, 0, LeptonFilterType.LEPTON_RAINBOW);
+                        var lr = new LeptonReading(path, data, 1024 - 16, ThermalImageTime(path), 0, 0, LeptonFilterType.LEPTON_RAINBOW);
                         lr.SaveAs(OutputFileType.PIC_JPG, path);
                         sum.Image++;
                         break;
@@ -541,6 +541,11 @@ namespace VesperApp.Services
                 _ => 1000000u / 125,
             };
         }
+
+        /// <summary>The time of the thermal image in a parsed file (*.CBN): the start time in its name. The picture
+        /// was named with the time of decoding before (found 2026-12-29).</summary>
+        internal static DateTime ThermalImageTime(string cbnPath)
+            => StartTime(Path.GetFileName(cbnPath).ToUpperInvariant(), "C");
 
         private static DateTime StartTime(string filename, string prefix)
         {

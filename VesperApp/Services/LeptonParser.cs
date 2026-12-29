@@ -240,10 +240,12 @@ namespace VesperApp
                 {
                     using (var data = sKBitmap.Encode(SKEncodedImageFormat.Png, 100))
                     {
-                        string fname = outputName + "_" + snapshot_time.Year.ToString() + "_" + snapshot_time.Month.ToString() + "_" + snapshot_time.Day.ToString() +
-                        "_" + snapshot_time.Hour.ToString() + "_" + snapshot_time.Minute.ToString() + "_" + snapshot_time.Second.ToString() + ".png";
+                        // the time of the image, two digits per part as in every other file name
+                        string fname = outputName + "_" + snapshot_time.ToString("yyyy_MM_dd_HH_mm_ss", System.Globalization.CultureInfo.InvariantCulture) + ".png";
 
-                        using (var stream = File.OpenWrite(fname))
+                        // Create, not OpenWrite: decoding again now writes the same name, and OpenWrite keeps the
+                        // end of a longer old file
+                        using (var stream = File.Create(fname))
                         {
                             IsOpened = true;
                             data.SaveTo(stream);

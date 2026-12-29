@@ -141,4 +141,34 @@ public class DecoderFixes2026_12Tests
         // the two 16-bit halves of each word exchanged; the bytes of the incomplete word are not written
         Assert.Equal(new byte[] { 3, 4, 1, 2, 7, 8, 5, 6 }, File.ReadAllBytes(dir.File("snap.2026_12_28_10_00_00_GC0.dat")));
     }
+
+    // ───────────────────────── thermal picture named with the time of the image (2026-12-29) ─────────────────────────
+
+    [Fact]
+    public async Task ThermalPicture_IsNamedWithTheTimeOfTheImage_AndDecodingAgainReplacesIt()
+    {
+        using var dir = new TempDir();
+        string cbn = dir.File("C2026_03_04_05_06_07_000-C2026_03_04_05_06_08_000.CBN");
+        var rnd = new Random(1);
+        byte[] busy = new byte[1008 + 38400]; rnd.NextBytes(busy);          // a picture that compresses badly: a long file
+        File.WriteAllBytes(cbn, busy);
+        await RecordingPipeline.DecodeFilesAsync(new[] { cbn });
+
+        string png = cbn + "_2026_03_04_05_06_07.png";
+        Assert.Equal(new[] { png }, Directory.GetFiles(dir.Path, "*.png"));
+        long longFile = new FileInfo(png).Length;
+
+        File.WriteAllBytes(cbn, new byte[1008 + 38400]);                    // a flat picture: a short file
+        await RecordingPipeline.DecodeFilesAsync(new[] { cbn });
+
+        Assert.Equal(new[] { png }, Directory.GetFiles(dir.Path, "*.png"));
+        Assert.True(new FileInfo(png).Length < longFile);                   // replaced, not written over its start
+    }
+
+    [Fact]
+    public void ThermalImageTime_ComesFromTheFileName()
+    {
+        Assert.Equal(new DateTime(2026, 3, 4, 5, 6, 7, 250),
+                     RecordingPipeline.ThermalImageTime(@"C:\x\c2026_03_04_05_06_07_250-C2026_03_04_05_06_08_000.cbn"));
+    }
 }
